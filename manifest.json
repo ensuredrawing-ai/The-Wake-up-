@@ -1,0 +1,9 @@
+{
+  "name": "The Wake Up",
+  "short_name": "Wake Up",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#03050d",
+  "theme_color": "#03050d",
+  "orientation": "any"
+}
