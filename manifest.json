@@ -1,0 +1,11 @@
+{
+  "background_color": "#000000",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "ensuredrawing-ai.github",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "ensuredrawing-ai.github",
+  "start_url": "/",
+  "theme_color": "#000000"
+}
