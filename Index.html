@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#03050d">
+<link rel="manifest" href="./manifest.json">
+<title>The Wake Up</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#03050d;--panel:#071022;--panel2:#0a1832;--line:#1d8fff;--neon:#38c6ff;--glow:rgba(56,198,255,.55);
+  --text:#d8ecff;--dim:#6f8db3;--ok:#3dffb0;--warn:#ff3b5c;--amber:#ffc24a;
+  --disp:"Bahnschrift","Eurostile","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--disp);
+  background-image:radial-gradient(ellipse at 50% -10%,rgba(30,120,255,.28),transparent 55%),radial-gradient(ellipse at 50% 110%,rgba(20,80,200,.2),transparent 50%);
+  background-attachment:fixed}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+.app{max-width:480px;margin:0 auto;min-height:100%;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(96px + env(safe-area-inset-bottom,0px))}
+.view{display:none}.view.on{display:block}
+.frame{position:relative;border:2px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));
+  box-shadow:0 0 18px var(--glow),inset 0 0 26px rgba(40,140,255,.18);padding:16px 14px;margin-bottom:14px}
+.frame::before,.frame::after{content:"";position:absolute;width:16px;height:16px;border:3px solid var(--neon);filter:drop-shadow(0 0 5px var(--neon))}
+.frame::before{top:-6px;left:-6px;border-right:0;border-bottom:0}
+.frame::after{bottom:-6px;right:-6px;border-left:0;border-top:0}
+h1{margin:0;text-align:center;font-size:27px;letter-spacing:.32em;font-weight:700;color:#eaf6ff;text-shadow:0 0 6px var(--neon),0 0 18px var(--line)}
+h2.sec{margin:2px 0 12px;font-size:17px;letter-spacing:.2em;color:var(--neon);text-shadow:0 0 8px var(--glow)}
+.clock{font-family:var(--mono);font-size:40px;text-align:center;margin:8px 0 0;color:var(--neon);text-shadow:0 0 12px var(--glow);font-variant-numeric:tabular-nums}
+.date{text-align:center;color:var(--dim);font-size:13px;letter-spacing:.1em}
+.ringwrap{position:relative;width:min(70vw,264px);aspect-ratio:1;margin:6px auto 4px}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ringwrap .trk{fill:none;stroke:#0d2145;stroke-width:14}
+.ringwrap .val{fill:none;stroke:url(#rg);stroke-width:14;stroke-linecap:round;stroke-dasharray:553;stroke-dashoffset:553;
+  filter:drop-shadow(0 0 8px var(--neon));transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+.ringc{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ringc b{font-family:var(--mono);font-size:50px;font-weight:600;color:#fff;text-shadow:0 0 12px var(--neon)}
+.ringc span{font-size:13px;color:var(--dim);letter-spacing:.1em;margin-top:2px}
+.rtxt{text-align:center;font-size:15px;color:var(--text);margin:4px 0 0}
+.status{display:grid;gap:6px}
+.pill{border:1px solid rgba(56,198,255,.4);background:rgba(10,30,70,.6);padding:9px 10px;font-size:14px;display:flex;gap:8px;justify-content:space-between;align-items:center}
+.pill b{color:var(--neon);font-weight:600;white-space:nowrap}
+.pill span{text-align:right;min-width:0;overflow-wrap:anywhere}
+.pill.live{border-color:var(--ok);box-shadow:0 0 10px rgba(61,255,176,.35)}
+.pill.live b{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;cursor:pointer;color:var(--text);background:rgba(12,40,90,.6);border:1px solid var(--line);padding:11px 8px;font-size:14px;letter-spacing:.04em;min-height:44px}
+button:hover{box-shadow:0 0 12px var(--glow)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.primary{background:linear-gradient(180deg,#1b7cff,#0d4fb8);border-color:var(--neon)}
+button.danger{border-color:var(--warn);color:#ffc2cc}
+.hint{color:var(--dim);font-size:12px;text-align:center;margin:8px 0 0}
+.card{border:1px solid rgba(56,198,255,.5);background:rgba(7,18,40,.85);padding:12px;margin-bottom:10px;box-shadow:inset 0 0 14px rgba(30,120,255,.14)}
+.card.done{border-color:rgba(61,255,176,.5);opacity:.78}
+.card.active{border-color:var(--ok);box-shadow:0 0 14px rgba(61,255,176,.4),inset 0 0 14px rgba(61,255,176,.1)}
+.row{display:flex;gap:12px;align-items:flex-start}
+.time{font-family:var(--mono);font-size:20px;color:var(--neon);min-width:60px;text-shadow:0 0 8px var(--glow)}
+.card.done .time{color:var(--ok)}
+.body{flex:1;min-width:0}
+.ttl{font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.card.done .ttl{text-decoration:line-through;text-decoration-color:var(--ok)}
+.det{color:var(--dim);font-size:13px;margin-top:3px}
+.chk{width:34px;height:34px;flex:none;border:2px solid var(--neon);background:transparent;display:grid;place-items:center;color:transparent;font-size:22px;padding:0;min-height:0;box-shadow:0 0 8px var(--glow)}
+.chk[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#021a10;box-shadow:0 0 12px rgba(61,255,176,.6)}
+.edit{background:none;border:0;color:var(--dim);font-size:12px;padding:6px 0 0;min-height:0;text-decoration:underline}
+.subs{margin-top:10px;display:grid;gap:6px}
+.sub{display:flex;align-items:center;gap:6px;border:1px solid rgba(56,198,255,.3);padding:6px 8px;background:rgba(10,30,70,.45)}
+.sub.ok{border-color:var(--ok)}
+.sub .n{flex:1;font-size:14px;min-width:0}
+.sub .n small{display:block;color:var(--dim);font-size:11px}
+.sub button{min-height:34px;min-width:34px;padding:0 6px;font-size:18px}
+.cnt{font-family:var(--mono);min-width:54px;text-align:center;font-size:14px}
+.warn{border-color:var(--warn);box-shadow:0 0 18px rgba(255,59,92,.5),inset 0 0 24px rgba(255,59,92,.15);background:linear-gradient(180deg,#1a0510,#0d0309)}
+.warn::before,.warn::after{border-color:var(--warn);filter:drop-shadow(0 0 5px var(--warn))}
+.warn h2{margin:0 0 8px;color:var(--warn);text-align:center;letter-spacing:.22em;font-size:18px;text-shadow:0 0 10px var(--warn)}
+.warn p{margin:6px 0;font-size:14px;line-height:1.45;color:#ffd6dd;text-align:center}
+.warn .pen{color:var(--warn);font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
+nav div{pointer-events:auto;width:100%;max-width:456px;display:grid;grid-template-columns:1fr 1fr 1fr;border:2px solid var(--line);background:rgba(4,10,26,.94);box-shadow:0 0 18px var(--glow),inset 0 0 14px rgba(40,140,255,.2)}
+nav button{border:0;background:transparent;min-height:56px;display:grid;justify-items:center;gap:2px;font-size:13px;letter-spacing:.14em;color:var(--dim);padding:6px}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+nav button[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,rgba(29,143,255,.35),rgba(29,143,255,.05));text-shadow:0 0 8px var(--neon);box-shadow:inset 0 -3px 0 var(--neon)}
+.overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(1,3,10,.88)}
+.overlay.on{display:flex}
+.modal{width:100%;max-width:420px;max-height:92vh;overflow:auto;margin:0}
+.alert{text-align:center}
+.alert .big{font-size:26px;font-weight:700;letter-spacing:.12em;color:#fff;text-shadow:0 0 10px var(--neon),0 0 26px var(--line);margin:6px 0 14px;animation:pulse 1s ease-in-out infinite}
+.alert .tag{color:var(--amber);letter-spacing:.3em;font-size:13px}
+.alert .tt{font-size:20px;font-weight:600;margin:10px 0 4px}
+.alert .tm{font-family:var(--mono);color:var(--neon);font-size:18px}
+@keyframes pulse{50%{opacity:.65}}
+label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+input[type=text],input[type=time],input[type=number]{width:100%;font:inherit;color:var(--text);background:#050c1d;border:1px solid var(--line);padding:11px;font-size:16px}
+.btns{display:flex;gap:8px;margin-top:16px}.btns button{flex:1}
+.credit{margin:14px 0 0;text-align:center;font-size:11px;letter-spacing:.2em;color:var(--dim)}
+#splash .credit{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));margin:0}
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.slots button{min-height:34px;padding:0 10px;font-size:12px}
+.meta{display:flex;gap:10px;align-items:center;margin-top:6px}.meta b{font-family:var(--mono);font-size:14px;color:var(--amber)}
+.why{color:var(--amber);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+#eErr{min-height:16px;font-size:12px;color:var(--amber);margin-top:8px}
+.addbox{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border:2px dashed var(--neon);background:rgba(7,18,40,.85);color:var(--neon);font-size:16px;letter-spacing:.14em;box-shadow:0 0 12px var(--glow),inset 0 0 14px rgba(30,120,255,.14);margin-bottom:10px}
+.addbox .plus{font-size:28px;line-height:1;text-shadow:0 0 8px var(--neon)}
+.addform{border:2px solid var(--line);box-shadow:0 0 16px var(--glow),inset 0 0 18px rgba(30,120,255,.2)}
+.prow{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.avatar{width:92px;height:92px;flex:none;border-radius:50%;border:3px solid var(--neon);box-shadow:0 0 16px var(--glow);background:#050c1d;display:grid;place-items:center;font-size:38px;color:var(--neon);overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.pname{font-size:22px;font-weight:700;color:#fff;text-shadow:0 0 8px var(--neon);overflow-wrap:anywhere}
+.bar{height:8px;background:#0a1a38;border:1px solid rgba(56,198,255,.35);margin-top:10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#1d8fff,#3dffb0);box-shadow:0 0 10px var(--glow);transition:width .4s}
+.btnlink{display:grid;place-items:center;text-decoration:none;min-height:44px;color:var(--text);background:linear-gradient(180deg,#1b7cff,#0d4fb8);border:1px solid var(--neon);font-size:14px;letter-spacing:.04em}
+#ob{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg);background-image:radial-gradient(ellipse at 50% 0,rgba(30,120,255,.35),transparent 60%);overflow:auto}
+#ob.on{display:flex}
+.obp{height:4px;background:#0a1a38;margin-bottom:16px}.obp i{display:block;height:100%;width:0;background:var(--neon);box-shadow:0 0 10px var(--glow);transition:width .4s}
+.obb{flex:1;max-width:440px;width:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+.obb h2{margin:0;font-size:26px;color:#fff;text-shadow:0 0 10px var(--neon)}
+.obb p{margin:0;color:var(--dim);font-size:14px;line-height:1.5}
+.opt{display:grid;gap:8px}.opt button{text-align:left;padding:14px}.opt button.sel{border-color:var(--ok);background:rgba(61,255,176,.12);box-shadow:0 0 12px rgba(61,255,176,.35)}
+.obf{max-width:440px;width:100%;margin:12px auto 0;display:grid;gap:8px}
+#rw{position:fixed;inset:0;z-index:55;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(1,3,10,.9);text-align:center;cursor:pointer;overflow:hidden}
+#rw.on{display:flex}
+#rw .beam{position:absolute;top:0;width:90px;height:45%;background:linear-gradient(180deg,transparent,rgba(61,255,176,.55));filter:blur(8px);animation:beam 1s ease-out}
+#rw .ring{width:200px;height:200px;position:relative}
+#rw svg{width:100%;height:100%;transform:rotate(-90deg)}
+#rw .trk{fill:none;stroke:#0d2145;stroke-width:10}
+#rw .v{fill:none;stroke:var(--amber);stroke-width:10;stroke-linecap:round;stroke-dasharray:377;stroke-dashoffset:377;transition:stroke-dashoffset 1s;filter:drop-shadow(0 0 6px var(--amber))}
+#rw .lv{position:absolute;inset:0;display:grid;place-content:center;font-size:14px;color:var(--dim);letter-spacing:.2em}
+#rw .lv b{font-size:54px;color:#fff;font-family:var(--mono)}
+#rw .gain{font-family:var(--mono);font-size:40px;color:var(--neon);text-shadow:0 0 14px var(--glow);margin-top:14px}
+@keyframes beam{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:scaleY(1)}}
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);transition:opacity .5s;cursor:pointer}
+#splash.hide{opacity:0;pointer-events:none}
+#splash.gone{display:none}
+.chip{width:130px;height:6px;background:var(--neon);border:2px solid var(--neon);overflow:hidden;display:grid;place-content:center;text-align:center;
+  box-shadow:0 0 16px var(--neon),0 0 44px var(--line);transition:width .6s cubic-bezier(.2,.8,.2,1),height .6s cubic-bezier(.2,.8,.2,1),background .4s;animation:flash .35s steps(2) 2}
+.chip b{font-size:26px;letter-spacing:.4em;color:#fff;text-shadow:0 0 10px var(--neon);opacity:0;transition:opacity .3s;white-space:nowrap;padding-left:.4em}
+.chip small{display:block;color:var(--neon);letter-spacing:.25em;font-size:11px;opacity:0;transition:opacity .3s;margin-top:4px}
+#splash.badge .chip{width:min(84vw,300px);height:78px;background:var(--panel2);animation:none}
+#splash.badge .chip b,#splash.badge .chip small{opacity:1}
+#splash.full .chip{width:100vw;height:100vh;height:100dvh;background:var(--bg);animation:none;box-shadow:inset 0 0 60px rgba(40,140,255,.5),0 0 30px var(--neon)}
+#splash.full .chip b,#splash.full .chip small{opacity:0}
+@keyframes flash{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.alert .big{animation:none}.chip{animation:none;transition:none}.ringwrap .val{transition:none}}
+@media (max-width:360px){.clock{font-size:34px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="chip"><div><b>SYSTEM</b><small>QUEST DETECTED</small></div></div><div class="credit">This app made by Satya</div></div>
+
+<main class="app">
+  <section class="view on" id="v-home" aria-label="Home">
+    <header class="frame">
+      <h1>THE WAKE UP</h1>
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="date" id="date"></div>
+    </header>
+    <div class="frame">
+      <div class="ringwrap" role="img" id="ringLbl" aria-label="Daily completion 0 percent">
+        <svg viewBox="0 0 200 200"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d8fff"/><stop offset="1" stop-color="#3dffb0"/></linearGradient></defs>
+          <circle class="trk" cx="100" cy="100" r="88"/><circle class="val" id="ringVal" cx="100" cy="100" r="88"/></svg>
+        <div class="ringc"><b id="pct">0%</b><span>DAILY CLEAR</span></div>
+      </div>
+      <p class="rtxt" id="rtxt"></p>
+    </div>
+    <div class="frame">
+      <h2 class="sec">QUEST STATUS</h2>
+      <div class="status">
+        <div class="pill" id="pActive"><b>ACTIVE</b><span id="vActive">–</span></div>
+        <div class="pill"><b>NEXT</b><span id="vNext">–</span></div>
+      </div>
+    </div>
+    <div class="frame">
+      <h2 class="sec">QUICK ACTIONS</h2>
+      <div class="grid2">
+        <button class="primary" id="bTest">Test alert</button>
+        <button id="bTasks">Open tasks</button>
+        <button id="bNotif">Enable notifications</button>
+        <button id="bReplay">Replay intro</button>
+      </div>
+      <p class="hint" id="notifState"></p>
+    </div>
+    <section class="frame warn" aria-label="System warning">
+      <h2>SYSTEM WARNING</h2>
+      <p>Every quest must be cleared before the day ends.</p>
+      <p class="pen">Penalty for failure: a forced extra round of the daily workout, and no skipping tomorrow.</p>
+      <p>The System is watching. Get up.</p>
+    </section>
+  </section>
+
+  <section class="view" id="v-tasks" aria-label="Tasks">
+    <header class="frame"><h1>DAILY QUESTS</h1><div class="date" id="tCount" style="margin-top:8px"></div></header>
+    <div style="display:flex;justify-content:center;margin-bottom:14px">
+      <button class="primary" id="bAdd" style="min-width:62%">Add custom task</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section class="view" id="v-me" aria-label="Me">
+    <header class="frame"><button id="mGear" aria-label="Settings" style="position:absolute;top:10px;right:10px;width:42px;min-height:42px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><h1>ME</h1><div class="date" style="margin-top:8px">PLAYER PROFILE</div></header>
+    <div class="frame">
+      <div class="prow"><div class="avatar" id="mAv"></div><div><div class="pname" id="mName">Player</div><div class="det" id="mRank"></div></div></div>
+      <div class="status" style="margin-top:10px">
+        <div class="pill"><b>TODAY</b><span id="mToday"></span></div>
+        <div class="pill"><b>WINTER ARC</b><span id="mArc"></span></div>
+      </div>
+      <label for="mNameIn">Player name</label><input type="text" id="mNameIn" maxlength="24" placeholder="Enter your name">
+      <div class="grid2" style="margin-top:12px"><button class="primary" id="mSave">Save name</button><button id="mPhotoBtn">Change photo</button></div>
+      <input type="file" id="mFile" accept="image/*" hidden>
+    </div>
+    <div class="frame" id="mStat"></div>
+    <div class="frame"><h2 class="sec">GOALS TRACKER</h2><div id="goals"></div></div>
+    <div class="frame">
+      <h2 class="sec">CONTACT APP OWNER</h2>
+      <p class="det" style="margin:0 0 10px">Found a bug or a problem? Report it by email.</p>
+      <div class="pill"><b>EMAIL</b><span>ensuredrawing@gmail.com</span></div>
+      <div class="grid2" style="margin-top:10px"><a class="btnlink" href="mailto:ensuredrawing@gmail.com?subject=The%20Wake%20Up%20bug%20report">Send email</a><button id="mCopy">Copy email</button></div>
+    </div>
+  </section>
+  <footer class="credit">This app made by Satya</footer>
+</main>
+
+<nav aria-label="Main"><div role="tablist">
+  <button role="tab" id="tabHome" aria-selected="true" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>HOME</button>
+  <button role="tab" id="tabTasks" aria-selected="false" data-tab="tasks"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>TASKS</button>
+  <button role="tab" id="tabMe" aria-selected="false" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>ME</button>
+</div></nav>
+
+<div id="ob" role="dialog" aria-modal="true" aria-label="Player setup"><div class="obp"><i id="obBar"></i></div><div class="obb" id="obBody"></div><div class="obf" id="obFoot"></div><div class="credit">This app made by Satya</div></div>
+
+<div id="rw" role="status" aria-live="polite"><div class="beam"></div><div id="rwT" style="color:var(--amber);letter-spacing:.3em;font-size:14px;margin-bottom:14px">QUEST CLEARED</div><div class="ring"><svg viewBox="0 0 140 140"><circle class="trk" cx="70" cy="70" r="60"/><circle class="v" id="rwV" cx="70" cy="70" r="60"/></svg><div class="lv">LV<b id="rwLv">1</b></div></div><div class="gain" id="rwXp">+50 XP</div><div class="det" id="rwS" style="margin-top:6px"></div><div class="credit">This app made by Satya</div></div>
+
+<div class="overlay" id="setOv" role="dialog" aria-modal="true" aria-labelledby="sHead"><div class="frame modal">
+  <div id="sHead" style="font-weight:700;letter-spacing:.14em;margin-bottom:12px">SETTINGS</div>
+  <div class="status">
+    <div class="pill"><b>VIBRATION</b><button id="sVib" style="min-width:96px">ON</button></div>
+    <div class="pill"><b>SOUND EFFECTS</b><button id="sSnd" style="min-width:96px">ON</button></div>
+    <div class="pill"><b>SOUND STYLE</b><button id="sSty" style="min-width:96px">GLITCH</button><
